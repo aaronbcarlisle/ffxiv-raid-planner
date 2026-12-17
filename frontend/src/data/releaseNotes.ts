@@ -60,6 +60,23 @@ export interface Release {
 // Releases ordered newest-first
 export const RELEASES: Release[] = [
   {
+    version: '2.1.96',
+    date: '2026-12-17T00:00:00Z',
+    title: 'Invite expiry test fixed',
+    items: [
+      {
+        category: 'fix',
+        title: 'Invite expiry test fixed',
+        description:
+          'Maintenance: a test for the invite list used an expiry date that has now passed, which failed the frontend checks on every pull request. Nothing a user can reach changes.',
+        internal: true,
+        pr: 454,
+        prTitle: 'test: InvitesTab expiry row no longer depends on today\'s date',
+      },
+    ],
+    internal: true,
+  },
+  {
     version: '2.1.95',
     date: '2026-11-18T00:00:00Z',
     title: 'Unmounted mount-farm components removed',
