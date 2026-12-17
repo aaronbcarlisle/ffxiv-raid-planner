@@ -122,7 +122,8 @@ describe('InvitesTab — mount', () => {
 
 describe('InvitesTab — rows', () => {
   it('renders code, role tag, uses and expiry', () => {
-    mocks.invitations = [invitation({ inviteCode: 'XYZ789', role: 'viewer', useCount: 2, maxUses: 5, expiresAt: '2026-12-01T00:00:00Z' })];
+    // Far-future expiry: a row past its date shows the Expired tag instead of "Expires <date>".
+    mocks.invitations = [invitation({ inviteCode: 'XYZ789', role: 'viewer', useCount: 2, maxUses: 5, expiresAt: '2099-12-01T00:00:00Z' })];
     renderTab();
     expect(screen.getByText('XYZ789')).toBeInTheDocument();
     expect(screen.getByText('Viewer')).toBeInTheDocument();
