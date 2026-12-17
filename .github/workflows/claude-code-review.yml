@@ -38,6 +38,8 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       !contains(github.event.pull_request.labels.*.name, 'skip-claude-review')
     runs-on: ubuntu-latest
+    # Measured 2026-12-17: the longest of the last 100 reviews took 13 minutes.
+    timeout-minutes: 30
     permissions:
       contents: read
       # MUST be write: the review is delivered by posting a PR comment. With
@@ -90,8 +92,11 @@ jobs:
           # bug-finding is the part worth paying for. Measured: the plugin cost
           # ~$4.10/run, the single-agent prompt ~$0.68 on Sonnet, so this stays well
           # under the old cost even at Opus rates.
+          # --max-turns caps a runaway review. Measured 2026-12-17: the last 25
+          # reviews took 12 to 60 turns.
           claude_args: |
-            --model claude-opus-5
+            --model claude-opus-5-5
+            --max-turns 100
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh api:*),Read,Grep,Glob"
           prompt: |
             REPO: ${{ github.repository }}
@@ -99,16 +104,9 @@ jobs:
 
             Review this pull request. The PR branch is already checked out in the working directory.
 
-            ## Settled project decisions — never flag these
+            ## Review rules
 
-            These are deliberate rulings, not oversights. Raising them again wastes review cycles. Read this section before you read anything else.
-
-            - **Roster cards are left-aligned on purpose.** The 120rem cap is intentionally not `mx-auto` centered. Do not suggest centering.
-            - **Mobile is deferred.** V2 slices are not expected to carry mobile affordances; a single consolidated mobile pass happens at the end of the redesign. Do not flag missing responsive handling in a slice.
-            - **Gear-slot jumps are Alt+Click only, by ruling.** Plain click must not navigate. The discoverability and keyboard trade-off was decided deliberately and has an Enter-key and accessible-tooltip fallback. Do not propose plain-click navigation or re-argue the trade-off.
-            - **The legacy V1 shell is frozen.** Do not propose refactors, cleanups, or modernization of legacy V1 code paths. Changes there are restricted to parity fixes.
-
-            If a change genuinely conflicts with one of these, describe the conflict rather than restating the settled preference as a defect.
+            Read the root `REVIEW.md` before anything else. It lists the settled project decisions and what not to flag. Follow it as if it were written here.
 
             ## Before reviewing
 
@@ -128,16 +126,6 @@ jobs:
             - Clear `CLAUDE.md` violations. Quote the exact rule you believe is broken, from `CLAUDE.md` itself rather than from this prompt. The most common violations are: design-system primitives instead of raw `<button>` / `<input>` / `<select>` / `<label>` / `<textarea>`; semantic color tokens instead of hardcoded hex/rgb; a 12px (`text-xs`) minimum for readable text; "static" not "group" in user-facing copy. Treat that list as a hint about where to look, not as the rule set — `CLAUDE.md` is the source of truth and may have changed.
 
             If you are not certain an issue is real, say nothing. False positives erode trust faster than missed nitpicks.
-
-            ## Do not flag
-
-            - Style, formatting, naming, or general "code quality" opinions.
-            - Type errors, unused variables, and anything else the type-checker or linter already reports. CI covers these.
-            - A missing `frontend/src/data/releaseNotes.ts` entry. The "Release Notes Required" job is a required check and reports this in seconds — faster than you can.
-            - Pre-existing issues the PR did not introduce.
-            - Missing test coverage as a general concern. Only raise tests when the PR changes existing test behavior in a way that silently weakens it.
-            - Problems that depend on specific inputs or state you cannot demonstrate.
-            - Anything already silenced deliberately in code (lint-ignore or `design-system-ignore` with a stated reason).
 
             ## Posting
 
